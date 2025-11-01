@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escáner QR y Códigos de Barras</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .scanner-container {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #f3f4f6;
+            margin-bottom: 20px;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #reader {
+            width: 100%;
+            border: none;
+        }
+
+        .placeholder {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .placeholder svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        /* Animación de línea de escaneo */
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #4F46E5, transparent);
+            animation: scan 2s ease-in-out infinite;
+            display: none;
+        }
+
+        .scanning .scan-line {
+            display: block;
+        }
+
+        @keyframes scan {
+            0%, 100% { top: 0; }
+            50% { top: calc(100% - 3px); }
+        }
+
+        .controls {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .result-area {
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 120px;
+        }
+
+        .result-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .result-text {
+            font-size: 16px;
+            color: #1f2937;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .result-text.empty {
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #4F46E5;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .debug-section {
+            background: #fef3c7;
+            border: 2px solid #fbbf24;
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .debug-header {
+            background: #fbbf24;
+            padding: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .debug-header:hover {
+            background: #f59e0b;
+        }
+
+        .debug-content {
+            padding: 20px;
+            display: none;
+        }
+
+        .debug-content.active {
+            display: block;
+        }
+
+        .debug-info {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #1f2937;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            background: #10b981;
+        }
+
+        .toast.error {
+            background: #ef4444;
+        }
+
+        .toast.warning {
+            background: #f59e0b;
+        }
+
+        /* Modal de advertencia */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-icon {
+            width: 50px;
+            height: 50px;
+            background: #fef3c7;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .modal-body {
+            color: #4b5563;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .modal-url {
+            background: #f3f4f6;
+            padding: 10px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 13px;
+            margin: 15px 0;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .stat-value {
+                font-size: 24px;
+            }
+
+            .toast {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Escáner QR y Códigos de Barras</h1>
+            <p>Escanea códigos de forma segura directamente en tu navegador</p>
+        </div>
+
+        <div class="content">
+            <!-- Estadísticas -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="statScans">0</div>
+                    <div class="stat-label">Escaneos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statUrls">0</div>
+                    <div class="stat-label">URLs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statBlocked">0</div>
+                    <div class="stat-label">Bloqueados</div>
+                </div>
+            </div>
+
+            <!-- Contenedor del escáner -->
+            <div class="scanner-container" id="scannerContainer">
+                <div class="scan-line"></div>
+                <div id="reader"></div>
+                <div class="placeholder" id="placeholder">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                    <p>Presiona "Iniciar Escáner" para comenzar</p>
+                </div>
+            </div>
+
+            <!-- Controles -->
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn" onclick="toggleScanner()">
+                    ▶️ Iniciar Escáner
+                </button>
+            </div>
+
+            <!-- Área de resultados -->
+            <div class="result-area">
+                <div class="result-label">Último resultado escaneado:</div>
+                <div class="result-text empty" id="resultText">Esperando escaneo...</div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="controls">
+                <button class="btn btn-success" id="openUrlBtn" onclick="openUrl()" disabled>
+                    🌐 Abrir URL
+                </button>
+                <button class="btn btn-secondary" id="copyBtn" onclick="copyResult()" disabled>
+                    📋 Copiar Resultado
+                </button>
+            </div>
+
+            <!-- Sección de depuración -->
+            <div class="debug-section">
+                <div class="debug-header" onclick="toggleDebug()">
+                    <span><strong>🔧 Diagnóstico y Depuración</strong></span>
+                    <span id="debugToggle">▼</span>
+                </div>
+                <div class="debug-content" id="debugContent">
+                    <button class="btn btn-secondary" onclick="runDiagnostic()" style="width: 100%; margin-bottom: 15px;">
+                        🔍 Probar Acceso a Cámara
+                    </button>
+                    <div class="debug-info" id="debugInfo">
+                        Presiona el botón para ejecutar diagnóstico...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de advertencia -->
+    <div class="modal" id="warningModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-icon">⚠️</div>
+                <div class="modal-title">Advertencia de Seguridad</div>
+            </div>
+            <div class="modal-body">
+                <p>Esta URL contiene patrones potencialmente sospechosos que podrían ser peligrosos:</p>
+                <div class="modal-url" id="modalUrl"></div>
+                <p><strong>Razones de sospecha:</strong></p>
+                <ul id="modalReasons" style="margin-left: 20px; margin-top: 10px;"></ul>
+                <p style="margin-top: 15px;">¿Estás seguro de que deseas continuar?</p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">❌ Cancelar</button>
+                <button class="btn btn-success" onclick="confirmOpenUrl()">✅ Abrir de todos modos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificaciones -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================
+        // VARIABLES GLOBALES (TODO EN MEMORIA RAM)
+        // ============================================
+        // CRÍTICO: No usamos localStorage, sessionStorage ni cookies
+        // Todo se almacena en memoria y se pierde al cerrar la página
+        let html5QrcodeScanner = null;
+        let isScanning = false;
+        let lastResult = "";
+        let stats = {
+            scans: 0,
+            urls: 0,
+            blocked: 0
+        };
+        let pendingUrl = null;
+
+        // ============================================
+        // MEDIDAS DE SEGURIDAD - LISTA NEGRA
+        // ============================================
+        // Lista de dominios conocidos por malware, phishing o contenido malicioso
+        const BLACKLISTED_DOMAINS = [
+            'bit.ly', 'tinyurl.com', 'goo.gl', // Acortadores (pueden ocultar destino real)
+            'dropbox.com/s/', // Enlaces directos de descarga
+            'drive.google.com/uc', // Descargas directas de Google Drive
+            'mediafire.com', '4shared.com', // Servicios de compartición de archivos
+            'grabify.link', 'iplogger.org', // Servicios de rastreo de IP
+            'discord.gg', 't.me', // Invitaciones a grupos (potencial spam)
+            'pastebin.com', 'raw.githubusercontent.com' // Contenido sin filtrar
+        ];
+
+        // Patrones sospechosos en URLs
+        const SUSPICIOUS_PATTERNS = [
+            /@/, // Símbolo @ en URL (técnica de phishing)
+            /\.\./, // Doble punto (path traversal)
+            /%00/, // Null byte
+            /javascript:/i, // JavaScript en URL
+            /data:/i, // Data URI
+            /file:/i, // File URI
+            /vbscript:/i, // VBScript
+            /%2e%2e/, // URL encoded ..
+            /\s/, // Espacios en URL
+            /<script>/i, // Intento de XSS
+            /\.(exe|bat|cmd|com|scr|vbs|jar)$/i // Extensiones ejecutables
+        ];
+
+        // ============================================
+        // FUNCIONES DE SEGURIDAD
+        // ============================================
+        
+        /**
+         * SANITIZACIÓN: Limpia y valida la entrada del usuario
+         * Protege contra: XSS, inyección de código, caracteres de control
+         */
+        function sanitizeInput(input) {
+            if (!input || typeof input !== 'string') return '';
+            
+            // Limitar longitud para prevenir DoS
+            input = input.substring(0, 2048);
+            
+            // Eliminar caracteres de control y caracteres no imprimibles
+            input = input.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+            
+            // Eliminar espacios al inicio y final
+            input = input.trim();
+            
+            return input;
+        }
+
+        /**
+         * VALIDACIÓN DE URL: Verifica si una URL es válida y segura
+         * Protege contra: URLs malformadas, protocolos peligrosos
+         */
+        function isValidUrl(string) {
+            try {
+                const url = new URL(string);
+                // Solo permitir HTTP y HTTPS
+                return url.protocol === 'http:' || url.protocol === 'https:';
+            } catch (_) {
+                return false;
+            }
+        }
+
+        /**
+         * DETECCIÓN DE AMENAZAS: Analiza URLs en busca de patrones sospechosos
+         * Retorna un objeto con el estado y las razones de sospecha
+         */
+        function analyzeSecurity(url) {
+            const reasons = [];
+            
+            try {
+                const urlObj = new URL(url);
+                const hostname = urlObj.hostname.toLowerCase();
+                
+                // Verificar lista negra de dominios
+                for (const domain of BLACKLISTED_DOMAINS) {
+                    if (hostname.includes(domain)) {
+                        reasons.push(`Dominio en lista negra: ${domain}`);
+                    }
+                }
+                
+                // Verificar patrones sospechosos
+                for (const pattern of SUSPICIOUS_PATTERNS) {
+                    if (pattern.test(url)) {
+                        reasons.push(`Patrón sospechoso detectado: ${pattern.toString()}`);
+                    }
+                }
+                
+                // Verificar si la URL es demasiado larga (posible ofuscación)
+                if (url.length > 500) {
+                    reasons.push('URL excesivamente larga (posible ofuscación)');
+                }
+                
+                // Verificar múltiples subdominios (posible phishing)
+                const subdomains = hostname.split('.');
+                if (subdomains.length > 4) {
+                    reasons.push('Múltiples subdominios (posible phishing)');
+                }
+                
+                // Verificar uso de IP en lugar de dominio
+                if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
+                    reasons.push('Uso de dirección IP en lugar de dominio');
+                }
+                
+            } catch (e) {
+                reasons.push('Error al analizar la URL');
+            }
+            
+            return {
+                isSuspicious: reasons.length > 0,
+                reasons: reasons
+            };
+        }
+
+        // ============================================
+        // FUNCIONES DE DIAGNÓSTICO Y PERMISOS
+        // ============================================
+        
+        /**
+         * Verifica la compatibilidad del navegador y muestra información
+         */
+        async function runDiagnostic() {
+            const debugInfo = document.getElementById('debugInfo');
+            let info = '<strong>🔍 DIAGNÓSTICO DEL SISTEMA</strong><br><br>';
+            
+            // 1. Verificar HTTPS
+            info += '<strong>1. Protocolo de seguridad:</strong><br>';
+            if (location.protocol === 'https:' || location.hostname === 'localhost') {
+                info += '✅ HTTPS activo o localhost detectado<br><br>';
+            } else {
+                info += '❌ NO HTTPS - La cámara requiere HTTPS para funcionar<br>';
+                info += '💡 Solución: Accede mediante HTTPS o localhost<br><br>';
+            }
+            
+            // 2. Verificar API de MediaDevices
+            info += '<strong>2. API de cámara (getUserMedia):</strong><br>';
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                info += '✅ API disponible<br><br>';
+                
+                // 3. Intentar enumerar dispositivos
+                info += '<strong>3. Cámaras detectadas:</strong><br>';
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const cameras = devices.filter(device => device.kind === 'videoinput');
+                    
+                    if (cameras.length > 0) {
+                        info += `✅ ${cameras.length} cámara(s) encontrada(s):<br>`;
+                        cameras.forEach((camera, index) => {
+                            info += `  ${index + 1}. ${camera.label || 'Cámara sin nombre'}<br>`;
+                        });
+                        info += '<br>';
+                    } else {
+                        info += '❌ No se detectaron cámaras<br>';
+                        info += '💡 Verifica que tu dispositivo tenga cámara<br><br>';
+                    }
+                } catch (err) {
+                    info += `❌ Error al enumerar dispositivos: ${err.name}<br><br>`;
+                }
+                
+                // 4. Probar permisos de cámara
+                info += '<strong>4. Estado de permisos:</strong><br>';
+                try {
+                    // Verificar permisos usando la API de Permissions (si está disponible)
+                    if (navigator.permissions && navigator.permissions.query) {
+                        const permissionStatus = await navigator.permissions.query({ name: 'camera' });
+                        info += `Estado: ${permissionStatus.state}<br>`;
+                        
+                        if (permissionStatus.state === 'denied') {
+                            info += '❌ Permisos DENEGADOS<br>';
+                            info += '💡 <strong>Cómo resolver:</strong><br>';
+                            info += '  • Chrome: Haz clic en el icono de candado/cámara en la barra de direcciones<br>';
+                            info += '  • Firefox: Haz clic en el icono de cámara tachada en la barra<br>';
+                            info += '  • Safari: Ve a Preferencias > Sitios web > Cámara<br>';
+                            info += '  • Móvil: Ve a Configuración > Aplicaciones > Navegador > Permisos<br><br>';
+                        } else if (permissionStatus.state === 'prompt') {
+                            info += '⏳ Permisos pendientes (se solicitarán al iniciar)<br><br>';
+                        } else {
+                            info += '✅ Permisos CONCEDIDOS<br><br>';
+                        }
+                    } else {
+                        info += '⚠️ API de permisos no disponible (se solicitarán al iniciar)<br><br>';
+                    }
+                    
+                    // Intentar acceso real a la cámara
+                    info += '<strong>5. Prueba de acceso real:</strong><br>';
+                    info += 'Solicitando acceso a la cámara...<br>';
+                    
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: 'environment' } 
+                    });
+                    
+                    info += '✅ ¡ÉXITO! Acceso a cámara concedido<br>';
+                    info += '✅ El escáner debería funcionar correctamente<br>';
+                    
+                    // Detener el stream inmediatamente
+                    stream.getTracks().forEach(track => track.stop());
+                    
+                } catch (err) {
+                    info += `❌ Error: ${err.name}<br>`;
+                    
+                    // Mensajes específicos según el error
+                    if (err.name === 'NotAllowedError') {
+                        info += '❌ Permisos denegados por el usuario<br>';
+                        info += '💡 Haz clic en "Permitir" cuando el navegador lo solicite<br>';
+                    } else if (err.name === 'NotFoundError') {
+                        info += '❌ No se encontró ninguna cámara<br>';
+                        info += '💡 Conecta una cámara y recarga la página<br>';
+                    } else if (err.name === 'NotReadableError') {
+                        info += '❌ La cámara está siendo usada por otra aplicación<br>';
+                        info += '💡 Cierra otras apps que usen la cámara y recarga<br>';
+                    } else if (err.name === 'OverconstrainedError') {
+                        info += '❌ La cámara no cumple con los requisitos<br>';
+                        info += '💡 Intenta con una cámara diferente<br>';
+                    } else if (err.name === 'SecurityError') {
+                        info += '❌ Error de seguridad (requiere HTTPS)<br>';
+                        info += '💡 Accede mediante HTTPS o localhost<br>';
+                    } else {
+                        info += `💡 Error desconocido: ${err.message}<br>`;
+                    }
+                }
+                
+            } else {
+                info += '❌ API NO disponible<br>';
+                info += '💡 Tu navegador no soporta acceso a cámara<br>';
+                info += '💡 Prueba con Chrome, Firefox o Safari actualizado<br><br>';
+            }
+            
+            // 6. Información del navegador
+            info += '<strong>6. Información del navegador:</strong><br>';
+            info += `Navegador: ${navigator.userAgent}<br>`;
+            
+            debugInfo.innerHTML = info;
+            showToast('Diagnóstico completado', 'success');
+        }
+
+        /**
+         * Verifica permisos antes de iniciar el escáner
+         */
+        async function checkCameraPermissions() {
+            // Verificar HTTPS
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                showToast('⚠️ Requiere HTTPS para acceder a la cámara', 'error');
+                return false;
+            }
+            
+            // Verificar API
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('❌ Tu navegador no soporta acceso a cámara', 'error');
+                return false;
+            }
+            
+            // Intentar solicitar permisos explícitamente
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                stream.getTracks().forEach(track => track.stop());
+                return true;
+            } catch (err) {
+                if (err.name === 'NotAllowedError') {
+                    showToast('❌ Permisos de cámara denegados', 'error');
+                } else if (err.name === 'NotFoundError') {
+                    showToast('❌ No se encontró ninguna cámara', 'error');
+                } else {
+                    showToast(`❌ Error: ${err.message}`, 'error');
+                }
+                return false;
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DEL ESCÁNER
+        // ============================================
+        
+        /**
+         * Inicia o detiene el escáner de QR/códigos de barras
+         */
+        async function toggleScanner() {
+            if (isScanning) {
+                stopScanner();
+            } else {
+                await startScanner();
+            }
+        }
+
+        /**
+         * Inicia el escáner
+         */
+        async function startScanner() {
+            // Verificar permisos primero
+            const hasPermission = await checkCameraPermissions();
+            if (!hasPermission) return;
+            
+            try {
+                document.getElementById('placeholder').style.display = 'none';
+                document.getElementById('scannerContainer').classList.add('scanning');
+                
+                html5QrcodeScanner = new Html5Qrcode("reader");
+                
+                // Configuración del escáner
+                const config = {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 },
+                    aspectRatio: 1.0
+                };
+                
+                // Intentar usar cámara trasera en móviles
+                await html5QrcodeScanner.start(
+                    { facingMode: "environment" },
+                    config,
+                    onScanSuccess,
+                    onScanError
+                );
+                
+                isScanning = true;
+                document.getElementById('startBtn').innerHTML = '⏸️ Detener Escáner';
+                document.getElementById('startBtn').classList.remove('btn-primary');
+                document.getElementById('startBtn').classList.add('btn-secondary');
+                showToast('✅ Escáner iniciado correctamente', 'success');
+                
+            } catch (err) {
+                console.error('Error al iniciar escáner:', err);
+                showToast(`❌ Error al iniciar: ${err.message}`, 'error');
+                document.getElementById('placeholder').style.display = 'block';
+                document.getElementById('scannerContainer').classList.remove('scanning');
+            }
+        }
+
+        /**
+         * Detiene el escáner
+         */
+        function stopScanner() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.stop().then(() => {
+                    html5QrcodeScanner = null;
+                    isScanning = false;
+                    document.getElementById('startBtn').innerHTML = '▶️ Iniciar Escáner';
+                    document.getElementById('startBtn').classList.remove('btn-secondary');
+                    document.getElementById('startBtn').classList.add('btn-primary');
+                    document.getElementById('placeholder').style.display = 'block';
+                    document.getElementById('scannerContainer').classList.remove('scanning');
+                    showToast('⏹️ Escáner detenido', 'success');
+                }).catch(err => {
+                    console.error('Error al detener:', err);
+                });
+            }
+        }
+
+        /**
+         * Callback cuando se escanea correctamente un código
+         */
+        function onScanSuccess(decodedText, decodedResult) {
+            // SANITIZAR el resultado antes de procesarlo
+            const sanitized = sanitizeInput(decodedText);
+            
+            if (!sanitized) {
+                showToast('⚠️ Código inválido o vacío', 'warning');
+                return;
+            }
+            
+            lastResult = sanitized;
+            
+            // Actualizar estadísticas
+            stats.scans++;
+            document.getElementById('statScans').textContent = stats.scans;
+            
+            // Verificar si es una URL
+            if (isValidUrl(sanitized)) {
+                stats.urls++;
+                document.getElementById('statUrls').textContent = stats.urls;
+            }
+            
+            // Mostrar resultado
+            document.getElementById('resultText').textContent = sanitized;
+            document.getElementById('resultText').classList.remove('empty');
+            
+            // Habilitar botones
+            document.getElementById('copyBtn').disabled = false;
+            document.getElementById('openUrlBtn').disabled = !isValidUrl(sanitized);
+            
+            // Feedback visual y sonoro
+            playSuccessSound();
+            vibrate();
+            showToast('✅ ¡Código escaneado!', 'success');
+        }
+
+        /**
+         * Callback para errores del escáner (se ejecuta constantemente, no es un error real)
+         */
+        function onScanError(errorMessage) {
+            // Este callback se llama en cada frame sin código detectado
+            // NO es necesario mostrar nada aquí
+        }
+
+        // ============================================
+        // FUNCIONES DE ACCIÓN
+        // ============================================
+        
+        /**
+         * Abre la URL escaneada después de validaciones de seguridad
+         */
+        function openUrl() {
+            if (!lastResult || !isValidUrl(lastResult)) {
+                showToast('❌ No hay una URL válida para abrir', 'error');
+                return;
+            }
+            
+            // ANÁLISIS DE SEGURIDAD
+            const security = analyzeSecurity(lastResult);
+            
+            if (security.isSuspicious) {
+                // Mostrar modal de advertencia
+                stats.blocked++;
+                document.getElementById('statBlocked').textContent = stats.blocked;
+                pendingUrl = lastResult;
+                document.getElementById('modalUrl').textContent = lastResult;
+                
+                const reasonsList = document.getElementById('modalReasons');
+                reasonsList.innerHTML = '';
+                security.reasons.forEach(reason => {
+                    const li = document.createElement('li');
+                    li.textContent = reason;
+                    reasonsList.appendChild(li);
+                });
+                
+                document.getElementById('warningModal').classList.add('active');
+            } else {
+                // URL segura, abrir directamente
+                window.open(lastResult, '_blank', 'noopener,noreferrer');
+                showToast('🌐 Abriendo URL...', 'success');
+            }
+        }
+
+        /**
+         * Confirma la apertura de URL sospechosa
+         */
+        function confirmOpenUrl() {
+            if (pendingUrl) {
+                window.open(pendingUrl, '_blank', 'noopener,noreferrer');
+                showToast('🌐 Abriendo URL (bajo tu responsabilidad)', 'warning');
+                pendingUrl = null;
+            }
+            closeModal();
+        }
+
+        /**
+         * Cierra el modal de advertencia
+         */
+        function closeModal() {
+            document.getElementById('warningModal').classList.remove('active');
+            pendingUrl = null;
+        }
+
+        /**
+         * Copia el resultado al portapapeles
+         */
+        async function copyResult() {
+            if (!lastResult) {
+                showToast('❌ No hay nada que copiar', 'error');
+                return;
+            }
+            
+            try {
+                await navigator.clipboard.writeText(lastResult);
+                showToast('📋 ¡Copiado al portapapeles!', 'success');
+            } catch (err) {
+                // Fallback para navegadores antiguos
+                const textArea = document.createElement('textarea');
+                textArea.value = lastResult;
+                textArea.style.position = 'fixed';
+                textArea.style.opacity = '0';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('📋 ¡Copiado al portapapeles!', 'success');
+                } catch (err2) {
+                    showToast('❌ Error al copiar', 'error');
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DE INTERFAZ
+        // ============================================
+        
+        /**
+         * Alterna la visibilidad de la sección de depuración
+         */
+        function toggleDebug() {
+            const content = document.getElementById('debugContent');
+            const toggle = document.getElementById('debugToggle');
+            content.classList.toggle('active');
+            toggle.textContent = content.classList.contains('active') ? '▲' : '▼';
+        }
+
+        /**
+         * Muestra una notificación toast
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        /**
+         * Reproduce un sonido de éxito (beep)
+         */
+        function playSuccessSound() {
+            // Crear un beep simple usando Web Audio API
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } catch (e) {
+                // Silenciar error si no se puede reproducir audio
+            }
+        }
+
+        /**
+         * Vibra el dispositivo si está disponible
+         */
+        function vibrate() {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(200);
+            }
+        }
+
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+        
+        // Verificar compatibilidad al cargar la página
+        window.addEventListener('load', () => {
+            const debugInfo = document.getElementById('debugInfo');
+            let info = '';
+            
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                info += '⚠️ <strong>ADVERTENCIA:</strong> Esta página no está en HTTPS.<br>';
+                info += 'La cámara puede no funcionar correctamente.<br>';
+                info += 'Accede mediante HTTPS o localhost.<br><br>';
+                showToast('⚠️ Se requiere HTTPS para la cámara', 'warning');
+            }
+            
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                info += '❌ <strong>ERROR:</strong> Tu navegador no soporta acceso a cámara.<br>';
+                info += 'Prueba con Chrome, Firefox o Safari actualizado.<br><br>';
+                showToast('❌ Navegador no compatible', 'error');
+            } else {
+                info += '✅ Navegador compatible con escáner de códigos.<br>';
+                info += 'Presiona "Probar Acceso a Cámara" para más detalles.<br>';
+            }
+            
+            debugInfo.innerHTML = info || 'Sistema listo. Presiona "Probar Acceso a Cámara" para diagnóstico completo.';
+        });
+
+        // Limpiar al cerrar/salir de la página
+        window.addEventListener('beforeunload', () => {
+            if (isScanning) {
+                stopScanner();
+            }
+        });
+    </script>
+</body>
+</html>
